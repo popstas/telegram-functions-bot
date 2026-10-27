@@ -217,10 +217,13 @@ function initStreamableHttpMcp(
   client: Client,
   sessionId?: string,
   authProvider?: OAuthClientProvider,
+  headers?: Record<string, string>,
 ) {
   const transport = new StreamableHTTPClientTransport(new URL(url), {
     sessionId,
     authProvider,
+    // Static headers, e.g. `Authorization: Bearer <token>` for servers without OAuth
+    ...(headers && Object.keys(headers).length ? { requestInit: { headers } } : {}),
   });
 
   // Set up notification handlers (logging and resources)
@@ -297,6 +300,7 @@ export async function connectMcp(
             client,
             sessionIds[model],
             authProvider,
+            cfg.headers,
           );
           await client.connect(transport);
           lastErr = undefined;

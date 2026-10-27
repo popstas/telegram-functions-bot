@@ -353,6 +353,8 @@ export interface McpToolConfig {
   url?: string;
   /** @deprecated Use `url` instead */
   serverUrl?: string;
+  /** Static HTTP headers for `url`, e.g. `Authorization: Bearer <token>` */
+  headers?: Record<string, string>;
   /** OAuth authentication config for HTTP MCP servers */
   auth?: {
     callbackUrl: string;

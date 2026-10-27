@@ -257,4 +257,21 @@ describe("init", () => {
     const msgs = mockLog.mock.calls.map((c) => c[0].msg);
     expect(msgs.some((m) => m.includes("MCP loaded for"))).toBe(true);
   });
+  it("passes static headers to transport", async () => {
+    const cfg = {
+      url: "http://srv",
+      headers: { Authorization: "Bearer t0k" },
+    } as McpToolConfig;
+    const clients = {};
+    const transport = {};
+    StreamableTransportMock.mockReturnValue(transport);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await connectMcp("m8", cfg, clients as any);
+
+    expect(StreamableTransportMock).toHaveBeenCalledWith(new URL("http://srv"), {
+      sessionId: undefined,
+      authProvider: undefined,
+      requestInit: { headers: { Authorization: "Bearer t0k" } },
+    });
+  });
 });
