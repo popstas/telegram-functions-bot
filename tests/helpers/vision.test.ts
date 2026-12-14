@@ -61,6 +61,13 @@ function createDocMsg(caption?: string): Message.DocumentMessage {
   } as unknown as Message.DocumentMessage;
 }
 
+function sentPrompt(): string {
+  const { apiParams } = mockLlCall.mock.calls[0][0] as {
+    apiParams: { messages: { content: { type: string; text?: string }[] }[] };
+  };
+  return apiParams.messages[0].content.find((part) => part.type === "text")?.text ?? "";
+}
+
 describe("recognizeImageText", () => {
   it("throws error when model missing", async () => {
     const msg = createMsg();
@@ -100,6 +107,38 @@ describe("recognizeImageText", () => {
       noSendTelegram: true,
     });
     expect(res).toBe("ok");
+  });
+
+  describe("prompt", () => {
+    const caption = "+7 900 000-00-00 Реферал - Иван Петров";
+
+    beforeEach(() => {
+      mockUseConfig.mockReturnValue({ vision: { model: "m" } });
+      mockLlCall.mockResolvedValue({
+        res: { choices: [{ message: { content: "ok" } }] },
+      });
+    });
+
+    it("keeps the extraction instruction when the photo has a caption", async () => {
+      await vision.recognizeImageText(createMsg(caption), {} as ConfigChatType);
+      expect(sentPrompt()).toMatch(/^Извлеки текст с изображения/);
+    });
+
+    it("passes the caption as context that must not be answered", async () => {
+      await vision.recognizeImageText(createMsg(caption), {} as ConfigChatType);
+      expect(sentPrompt()).toContain(`"""\n${caption}\n"""`);
+      expect(sentPrompt()).toContain("не отвечай на неё");
+    });
+
+    it("forbids names and data missing from the image", async () => {
+      await vision.recognizeImageText(createMsg(), {} as ConfigChatType);
+      expect(sentPrompt()).toContain("Не добавляй имён и данных, которых нет на изображении");
+    });
+
+    it("does not mention a caption when there is none", async () => {
+      await vision.recognizeImageText(createMsg(), {} as ConfigChatType);
+      expect(sentPrompt()).not.toMatch(/подпись/i);
+    });
   });
 
   it("throws error on llmCall failure", async () => {
