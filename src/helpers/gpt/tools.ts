@@ -367,6 +367,7 @@ export async function resolveChatTools(
         const isPrivateUser = includesUser(
           agentConfig.privateUsers,
           msg.from?.username || "without_username",
+          msg.from?.id,
         );
         if (!isPrivateUser) return false;
       }

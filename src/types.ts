@@ -16,8 +16,8 @@ export type ConfigType = {
     };
     proxy_url?: string;
   };
-  adminUsers?: string[];
-  privateUsers: string[];
+  adminUsers?: (string | number)[]; // usernames or numeric Telegram user ids
+  privateUsers: (string | number)[];
   mcpServers?: Record<string, McpToolConfig>;
   local_models: {
     name: string;
@@ -63,7 +63,7 @@ export type ConfigChatType = {
   bot_token?: string;
   bot_name?: string; // deprecated
   agent_name?: string;
-  privateUsers?: string[];
+  privateUsers?: (string | number)[];
   id?: number;
   ids?: number[];
   username?: string;

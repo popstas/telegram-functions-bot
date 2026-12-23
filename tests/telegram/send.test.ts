@@ -1,5 +1,5 @@
 import { jest, describe, it, expect, beforeEach } from "@jest/globals";
-import type { Message } from "grammy/types";
+import type { Message, User } from "grammy/types";
 import type { ConfigChatType } from "../../src/types.ts";
 
 const mockUseConfig = jest.fn();
@@ -9,9 +9,8 @@ jest.unstable_mockModule("../../src/config.ts", () => ({
   updateChatInConfig: jest.fn(),
 }));
 
-const { isAdminUser, buildButtonRows, getFullName, getTelegramForwardedUser } = await import(
-  "../../src/telegram/send.ts"
-);
+const { isAdminUser, isOurUser, buildButtonRows, getFullName, getTelegramForwardedUser } =
+  await import("../../src/telegram/send.ts");
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -43,6 +42,24 @@ describe("isAdminUser", () => {
   it("returns false when username missing", () => {
     const msg = { from: {} } as unknown as Message.TextMessage;
     expect(isAdminUser(msg)).toBe(false);
+  });
+
+  it("detects admin by id without username", () => {
+    mockUseConfig.mockReturnValue({ adminUsers: [111], privateUsers: [] });
+    expect(isAdminUser({ from: { id: 111 } } as Message.TextMessage)).toBe(true);
+    expect(isAdminUser({ from: { id: 222 } } as Message.TextMessage)).toBe(false);
+  });
+});
+
+describe("isOurUser", () => {
+  it("matches id from global, admin and chat lists", () => {
+    mockUseConfig.mockReturnValue({ adminUsers: [111], privateUsers: ["222"] });
+    const chat = { privateUsers: [333] } as unknown as ConfigChatType;
+    for (const id of [111, 222, 333]) {
+      expect(isOurUser({ id } as User, chat)).toBe(true);
+    }
+    expect(isOurUser({ id: 444, username: "other" } as User, chat)).toBe(false);
+    expect(isOurUser(undefined, chat)).toBe(false);
   });
 });
 

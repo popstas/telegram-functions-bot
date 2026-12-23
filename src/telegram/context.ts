@@ -22,7 +22,7 @@ function isAccessAllowed(chatConfig: ConfigChatType, ctxChat: Chat) {
   ];
   const uniqueAllowedUsers = [...new Set(allowedUsers)];
   const username = privateChat.username || "without_username";
-  return includesUser(uniqueAllowedUsers, username);
+  return includesUser(uniqueAllowedUsers, username, privateChat.id);
 }
 
 function getChatConfig(ctxChat: Chat, ctx: Context): ConfigChatType | undefined {
@@ -90,7 +90,9 @@ function getChatConfig(ctxChat: Chat, ctx: Context): ConfigChatType | undefined 
         return;
       }
 
-      const userChat = useConfig().chats.find((c) => c.username === privateChat.username || "");
+      const userChat = privateChat.username
+        ? useConfig().chats.find((c) => c.username === privateChat.username)
+        : undefined;
       if (userChat) chat = userChat;
     }
   }

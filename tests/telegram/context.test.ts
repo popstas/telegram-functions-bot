@@ -128,6 +128,33 @@ describe("getCtxChatMsg", () => {
     const { chat } = getCtxChatMsg(ctx);
     expect(chat).toMatchObject(baseChat);
   });
+
+  describe("access by Telegram id", () => {
+    const defaultChat = { ...baseChat, id: undefined };
+    const groupChat = { ...baseChat, id: -100, name: "group" };
+
+    function ctxFor(id: number, username?: string) {
+      const chat = { id, type: "private", username };
+      return createCtx({ message: { chat, from: { id, username }, text: "hi" } as Message });
+    }
+
+    it.each([
+      ["global privateUsers", { privateUsers: [111] }, {}],
+      ["chat privateUsers", { privateUsers: [] }, { privateUsers: ["111"] }],
+      ["adminUsers", { privateUsers: [], adminUsers: [111] }, {}],
+    ])("checks %s", (_name, root, chatLevel) => {
+      mockUseConfig.mockReturnValue({ ...root, chats: [{ ...defaultChat, ...chatLevel }] });
+      expect(getCtxChatMsg(ctxFor(111, "renamed")).chat?.name).toBe("default");
+      expect(getCtxChatMsg(ctxFor(111)).chat?.name).toBe("default");
+      expect(getCtxChatMsg(ctxFor(222, "other")).chat).toBeUndefined();
+      expect(getCtxChatMsg(ctxFor(222)).chat).toBeUndefined();
+    });
+
+    it("does not give a user without username a chat config without username", () => {
+      mockUseConfig.mockReturnValue({ privateUsers: [111], chats: [groupChat, defaultChat] });
+      expect(getCtxChatMsg(ctxFor(111)).chat?.name).toBe("default");
+    });
+  });
 });
 
 describe("createNewContext", () => {
