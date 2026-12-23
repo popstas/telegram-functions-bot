@@ -325,8 +325,7 @@ export async function editTelegramMessage(
 }
 
 export function isAdminUser(msg: Message.TextMessage): boolean {
-  if (!msg.from?.username) return false;
-  return includesUser(useConfig().adminUsers, msg.from.username);
+  return includesUser(useConfig().adminUsers, msg.from?.username, msg.from?.id);
 }
 
 export function buildButtonRows(buttons: ConfigChatButtonType[]) {
@@ -357,15 +356,12 @@ export function getFullName(msg: { from?: User; forward_origin?: ForwardOrigin }
 }
 
 export function isOurUser(sender_user: User | undefined, chatConfig: ConfigChatType) {
-  const username = sender_user?.username;
   const chatPrivateUsers = chatConfig?.privateUsers || [];
-  const isOurUser =
-    username &&
-    includesUser(
-      [...chatPrivateUsers, ...(useConfig().privateUsers || []), ...(useConfig().adminUsers || [])],
-      username,
-    );
-  return isOurUser;
+  return includesUser(
+    [...chatPrivateUsers, ...(useConfig().privateUsers || []), ...(useConfig().adminUsers || [])],
+    sender_user?.username,
+    sender_user?.id,
+  );
 }
 
 export function getTelegramForwardedUser(

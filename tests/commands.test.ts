@@ -421,6 +421,26 @@ describe("registerCommandActions", () => {
       expect(mockWriteConfig).not.toHaveBeenCalled();
     });
 
+    it("lets an id-listed admin without username edit a chat configured by id", async () => {
+      config.adminUsers = [111];
+      config.chats.push({
+        id: 2,
+        completionParams: {},
+        chatParams: {},
+        toolParams: {},
+      });
+      mockLoadSkills.mockReturnValue([{ name: "greet", description: "G", dir: "/s/greet" }]);
+      mockGetActionUserMsg.mockReturnValue({ user: { id: 111 } });
+      await addSkillHandler({
+        match: ["add_skill_skill_greet", "skill_greet"],
+        chat: { id: 2, type: "private" },
+        reply: jest.fn(),
+        answerCallbackQuery: jest.fn(),
+      });
+      expect(config.chats).toHaveLength(1);
+      expect(config.chats[0].tools).toEqual(["skill_greet"]);
+    });
+
     it("does not add a duplicate skill", async () => {
       mockLoadSkills.mockReturnValue([{ name: "greet", description: "G", dir: "/s/greet" }]);
       config.chats.push({

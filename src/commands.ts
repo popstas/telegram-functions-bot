@@ -137,7 +137,7 @@ async function handleAddToolAction(ctx: BotContext, toolName: string): Promise<b
 
   const { user } = getActionUserMsg(ctx);
   const username = user?.username || "without_username";
-  if (!user || !includesUser(config.adminUsers, username)) return false;
+  if (!user || !includesUser(config.adminUsers, username, user.id)) return false;
 
   const globalTools = await useTools();
   const tool = globalTools.find((t) => t.name === toolName);
@@ -147,7 +147,7 @@ async function handleAddToolAction(ctx: BotContext, toolName: string): Promise<b
   }
 
   let chatConfig: ConfigChatType | undefined;
-  if (ctx.chat?.type === "private") {
+  if (ctx.chat?.type === "private" && user.username) {
     chatConfig = config.chats.find((chat) => username && chat.username === username);
     if (!chatConfig) {
       chatConfig = generatePrivateChatConfig(username);
@@ -192,7 +192,7 @@ async function handleAddSkillAction(ctx: BotContext, toolName: string): Promise<
   // check admin
   const { user } = getActionUserMsg(ctx);
   const username = user?.username || "without_username";
-  if (!user || !includesUser(config.adminUsers, username)) return false;
+  if (!user || !includesUser(config.adminUsers, username, user.id)) return false;
 
   const skill = loadSkills().find((s) => skillToolName(s) === toolName);
   if (!skill) {
@@ -201,7 +201,7 @@ async function handleAddSkillAction(ctx: BotContext, toolName: string): Promise<
   }
 
   let targetChat: ConfigChatType | undefined;
-  if (ctx.chat?.type === "private") {
+  if (ctx.chat?.type === "private" && user.username) {
     // edit/add private chat
     targetChat = config.chats.find((chat) => username && chat.username === username);
     if (!targetChat) {
@@ -250,7 +250,7 @@ export async function commandAddTool(msg: Message.TextMessage, chatConfig: Confi
   const config = useConfig();
   // Admin-only (as advertised in setMyCommands): gate before listing tools.
   const requester = msg.from?.username || "without_username";
-  if (!includesUser(config.adminUsers, requester)) return;
+  if (!includesUser(config.adminUsers, requester, msg.from?.id)) return;
 
   const globalTools = await useTools();
   const tools = globalTools.filter((t) => !EXCLUDED_TOOLS.includes(t.name)).map((t) => t.name);
@@ -268,7 +268,7 @@ export async function commandAddSkill(msg: Message.TextMessage, chatConfig: Conf
   // Admin-only (as advertised in setMyCommands): gate before listing the local
   // skill inventory so non-admins cannot enumerate it.
   const requester = msg.from?.username || "without_username";
-  if (!includesUser(config.adminUsers, requester)) return;
+  if (!includesUser(config.adminUsers, requester, msg.from?.id)) return;
 
   // Drop skills whose name sanitizes to empty or collides with another skill's
   // tool name, mirroring loadSkillTools so the buttons match the runnable tools.
@@ -317,6 +317,7 @@ export async function getToolsInfo(tools: (string | ToolBotType)[], msg: Message
       const isPrivateUser = includesUser(
         agentConfig.privateUsers,
         msg.from?.username || "without_username",
+        msg.from?.id,
       );
       if (!isPrivateUser) return false;
     }

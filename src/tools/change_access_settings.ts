@@ -14,6 +14,14 @@ export const description =
   "Update adminUsers and privateUsers in config.yml, usernames must be without @";
 export const details = `- Add or remove usernames from adminUsers and privateUsers`;
 
+// Keys are strings so that "123" matches a numeric YAML entry 123; values keep their type.
+function updateList(list: (string | number)[] = [], add: string[] = [], remove: string[] = []) {
+  const users = new Map(list.map((u) => [String(u), u]));
+  add.forEach((u) => users.has(u) || users.set(u, u));
+  remove.forEach((u) => users.delete(u));
+  return Array.from(users.values());
+}
+
 export class ChangeAccessSettingsClient extends AIFunctionsProvider {
   protected readonly config: ConfigType;
   protected readonly details: string;
@@ -49,16 +57,12 @@ export class ChangeAccessSettingsClient extends AIFunctionsProvider {
   })
   async change_access_settings(options: ToolArgsType) {
     const config = readConfig();
-    const admins = new Set(config.adminUsers || []);
-    const privates = new Set(config.privateUsers || []);
-
-    options.addAdmin?.forEach((u) => admins.add(u));
-    options.removeAdmin?.forEach((u) => admins.delete(u));
-    options.addPrivate?.forEach((u) => privates.add(u));
-    options.removePrivate?.forEach((u) => privates.delete(u));
-
-    config.adminUsers = Array.from(admins);
-    config.privateUsers = Array.from(privates);
+    config.adminUsers = updateList(config.adminUsers, options.addAdmin, options.removeAdmin);
+    config.privateUsers = updateList(
+      config.privateUsers,
+      options.addPrivate,
+      options.removePrivate,
+    );
 
     writeConfig("config.yml", config);
 

@@ -48,6 +48,19 @@ describe("ChangeAccessSettingsClient", () => {
     expect(mockWriteConfig).toHaveBeenCalledWith("config.yml", config);
   });
 
+  it("keeps numeric ids and removes them by string", async () => {
+    const config = baseConfig();
+    config.adminUsers = [111, 222];
+    config.privateUsers = ["p1", 333];
+    mockReadConfig.mockReturnValue(config);
+    await new mod.ChangeAccessSettingsClient().change_access_settings({
+      removeAdmin: ["111"],
+      addPrivate: ["333", "444"],
+    });
+    expect(config.adminUsers).toEqual([222]);
+    expect(config.privateUsers).toEqual(["p1", 333, "444"]);
+  });
+
   it("options_string formats message", () => {
     const client = new mod.ChangeAccessSettingsClient();
     const str = client.options_string('{"addAdmin":["a"],"removePrivate":["b"]}');
